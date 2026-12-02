@@ -15,6 +15,17 @@ from heap_sleuth import (
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_loader_rejects_duplicate_allocation_fields(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            path.write_text(
+                '[{"filename":"a.py","lineno":1,"size_bytes":10,'
+                '"size_bytes":100,"count":1}]',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate field 'size_bytes'"):
+                load_snapshot(path)
+
     def test_loader_rejects_coerced_allocation_fields(self) -> None:
         invalid = [
             '[{"filename":7,"lineno":1,"size_bytes":10,"count":1}]',

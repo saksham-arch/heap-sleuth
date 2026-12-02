@@ -9,6 +9,8 @@ Snapshot format:
 The loader requires a string filename and integer line, byte, and count
 fields. It rejects numeric strings, fractional values, and booleans rather
 than silently converting them.
+Duplicate fields within an allocation are rejected because silently taking
+the last value can change a site's identity or measured size.
 
 ```json
 [{"filename":"worker.py","lineno":42,"size_bytes":4096,"count":8}]

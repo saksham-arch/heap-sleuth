@@ -12,8 +12,19 @@ from .snapshots import (
 )
 
 
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields: dict[str, object] = {}
+    for name, value in pairs:
+        if name in fields:
+            raise ValueError(f"duplicate field {name!r}")
+        fields[name] = value
+    return fields
+
+
 def load_snapshot(path: Path) -> list[Allocation]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = json.loads(
+        path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields
+    )
     if not isinstance(payload, list):
         raise ValueError("snapshot root must be a list")
     allocations: list[Allocation] = []
