@@ -33,6 +33,29 @@ A positive delta is retained growth between two observations, not proof of a
 memory leak. Reproduce growth across controlled workloads before drawing that
 conclusion.
 
+To capture a real Python process, enable `tracemalloc` in that process and
+write snapshots at two comparable points using the library adapter:
+
+```python
+import json
+import tracemalloc
+from dataclasses import asdict
+from pathlib import Path
+from heap_sleuth import allocations_from_tracemalloc
+
+tracemalloc.start()
+# Run the workload, then repeat this capture after the next workload interval.
+allocations = allocations_from_tracemalloc(tracemalloc.take_snapshot())
+Path("before.json").write_text(
+    json.dumps([asdict(item) for item in allocations]), encoding="utf-8"
+)
+```
+
+`tracemalloc` tracks Python-managed allocations only. Line grouping loses
+individual call paths, and captured filenames may contain private local paths;
+review snapshot JSON before sharing it. Keep tracing configuration and workload
+comparable between captures.
+
 Site-level output can be grouped by filename to reveal modules with distributed
 changes. File groups report growth and release bytes separately, along with the
 net delta and changed-site counts. Allocation counts are likewise split into

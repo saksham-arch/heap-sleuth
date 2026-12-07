@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from tracemalloc import Snapshot
 from typing import Iterable, Optional
 
 
@@ -51,6 +52,19 @@ class DeltaSummary:
     allocations_grown: int
     allocations_released: int
     net_count_delta: int
+
+
+def allocations_from_tracemalloc(snapshot: Snapshot) -> list[Allocation]:
+    """Convert line-grouped tracemalloc statistics to this project's format."""
+    return [
+        Allocation(
+            stat.traceback[0].filename,
+            stat.traceback[0].lineno,
+            stat.size,
+            stat.count,
+        )
+        for stat in snapshot.statistics("lineno")
+    ]
 
 
 def _index(snapshot: Iterable[Allocation]) -> dict[tuple[str, int], Allocation]:

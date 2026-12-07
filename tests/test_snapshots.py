@@ -1,12 +1,17 @@
 import unittest
+from dataclasses import asdict
+from json import dumps
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 from heap_sleuth.__main__ import load_snapshot
 
 from heap_sleuth import (
     Allocation,
     AllocationDelta,
+    allocations_from_tracemalloc,
     compare_snapshots,
     filter_deltas,
     group_deltas_by_file,
@@ -15,6 +20,27 @@ from heap_sleuth import (
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_tracemalloc_statistics_round_trip_through_snapshot_json(self) -> None:
+        source = Mock()
+        source.statistics.return_value = [
+            SimpleNamespace(
+                traceback=[SimpleNamespace(filename="worker.py", lineno=42)],
+                size=4096,
+                count=8,
+            )
+        ]
+        allocations = allocations_from_tracemalloc(source)
+        source.statistics.assert_called_once_with("lineno")
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "snapshot.json"
+            path.write_text(
+                dumps([asdict(item) for item in allocations]), encoding="utf-8"
+            )
+            self.assertEqual(
+                load_snapshot(path), [Allocation("worker.py", 42, 4096, 8)]
+            )
+
     def test_loader_rejects_duplicate_allocation_fields(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory) / "snapshot.json"
